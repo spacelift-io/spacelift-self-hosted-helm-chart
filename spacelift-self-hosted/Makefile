@@ -1,7 +1,7 @@
 MAKEFILE_DIR := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 
 # renovate: datasource=docker depName=helmunittest/helm-unittest
-HELM_UNITTEST_TAG := 4.3.0-1.2.1
+HELM_UNITTEST_TAG := 4.3.2-1.3.0
 
 # Test file pattern within the chart (e.g. HELM_UNITTEST_FILE='tests/ingester/*_test.yaml')
 HELM_UNITTEST_FILE  ?= tests/**/*.yaml

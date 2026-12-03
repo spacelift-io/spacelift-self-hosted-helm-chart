@@ -222,7 +222,7 @@ vcsGateway:
 cloudSqlProxy:
   enabled: false
   quiet: true
-  image: gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.28.1
+  image: gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.28.2
   dbConnectionName:
   resources:
     requests:

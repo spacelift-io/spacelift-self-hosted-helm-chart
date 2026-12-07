@@ -322,6 +322,66 @@ tests:
       - notExists:
           path: spec.template.metadata.annotations
 
+  - it: loads envFrom sources into every workload
+    set:
+      flows.enabled: true
+      flows.server.envFrom:
+        - secretRef:
+            name: flows-server-extra
+      flows.worker.envFrom:
+        - prefix: EXTRA_
+          configMapRef:
+            name: flows-worker-config
+            optional: true
+      flows.gateway.envFrom:
+        - secretRef:
+            name: flows-gateway-extra
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].envFrom
+          value:
+            - secretRef:
+                name: flows-server-extra
+        template: flows/server-deployment.yaml
+      - equal:
+          path: spec.template.spec.containers[0].envFrom
+          value:
+            - prefix: EXTRA_
+              configMapRef:
+                name: flows-worker-config
+                optional: true
+        template: flows/worker-deployment.yaml
+      - equal:
+          path: spec.template.spec.containers[0].envFrom
+          value:
+            - secretRef:
+                name: flows-gateway-extra
+        template: flows/gateway-deployment.yaml
+
+  - it: leaves envFrom out when none are set
+    set:
+      flows.enabled: true
+    asserts:
+      - notExists:
+          path: spec.template.spec.containers[0].envFrom
+        template: flows/server-deployment.yaml
+      - notExists:
+          path: spec.template.spec.containers[0].envFrom
+        template: flows/worker-deployment.yaml
+      - notExists:
+          path: spec.template.spec.containers[0].envFrom
+        template: flows/gateway-deployment.yaml
+
+  - it: rejects a Flows envFrom entry without a source
+    template: flows/worker-deployment.yaml
+    set:
+      flows.enabled: true
+      flows.worker.envFrom:
+        - prefix: EXTRA_
+    asserts:
+      - failedTemplate:
+          errorPattern: "/flows/worker/envFrom/0"
+
   - it: uses the gateway ports on the container and the service
     set:
       flows.enabled: true

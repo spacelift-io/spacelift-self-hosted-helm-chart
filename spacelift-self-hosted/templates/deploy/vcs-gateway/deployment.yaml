@@ -107,7 +107,10 @@ spec:
               valueFrom:
                 fieldRef:
                   fieldPath: status.podIP
-          {{- if or .Values.shared.secretRef .Values.vcsGateway.secretRef }}
+            {{- with .Values.vcsGateway.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          {{- if or .Values.shared.secretRef .Values.vcsGateway.secretRef .Values.vcsGateway.envFrom }}
           envFrom:
             {{- with .Values.shared.secretRef }}
             - secretRef:
@@ -116,6 +119,9 @@ spec:
             {{- with .Values.vcsGateway.secretRef }}
             - secretRef:
                 name: {{ . }}
+            {{- end }}
+            {{- with .Values.vcsGateway.envFrom }}
+            {{- toYaml . | nindent 12 }}
             {{- end }}
           {{- end }}
           ports:

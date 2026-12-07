@@ -11,8 +11,6 @@ permissions:
   contents: read
 
 env:
-  # renovate: datasource=github-releases depName=helm/helm
-  HELM_VERSION: "3.22.2"
   CHART: spacelift-self-hosted
 
 jobs:
@@ -26,8 +24,6 @@ jobs:
 
       - name: Install helm
         uses: azure/setup-helm@v5
-        with:
-          version: ${{ env.HELM_VERSION }}
 
       - name: Lint chart
         run: helm lint --strict "$CHART/"
@@ -53,8 +49,6 @@ jobs:
 
       - name: Install helm
         uses: azure/setup-helm@v5
-        with:
-          version: ${{ env.HELM_VERSION }}
 
       - name: Package chart
         env:

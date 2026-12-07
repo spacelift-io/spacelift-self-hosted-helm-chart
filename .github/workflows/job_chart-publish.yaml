@@ -51,8 +51,6 @@ on:
         required: true
 
 env:
-  # renovate: datasource=github-releases depName=helm/helm
-  HELM_VERSION: "3.22.2"
   CHART: spacelift-self-hosted
 
 jobs:
@@ -71,11 +69,6 @@ jobs:
 
       - name: Install helm
         uses: azure/setup-helm@v5
-        with:
-          version: ${{ env.HELM_VERSION }}
-
-      - name: Install Helm S3 Plugin
-        run: helm plugin install https://github.com/hypnoglow/helm-s3.git
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v6
@@ -83,9 +76,6 @@ jobs:
           aws-region: ${{ secrets.aws_region }}
           role-to-assume: ${{ secrets.aws_role_to_assume }}
           role-duration-seconds: 900
-
-      - name: Add the Spacelift Helm registry
-        run: helm repo add spacelift s3://${{ secrets.aws_s3_bucket }}/helm
 
       - name: Set chart version number
         id: version
@@ -111,8 +101,11 @@ jobs:
       - name: Package chart
         run: helm package --version "$CHART_VERSION" --destination build/chart "$CHART/"
 
-      - name: Push chart to S3
-        run: helm s3 push --force --relative "build/chart/${CHART}-${CHART_VERSION}.tgz" spacelift
+      - name: Publish chart to S3
+        uses: spacelift-io/public-shared-actions/actions/publish-helm-charts@main
+        with:
+          charts_dir: build/chart
+          bucket: ${{ secrets.aws_s3_bucket }}
 
       - name: Publish chart to Cloudflare R2
         env:
@@ -121,42 +114,11 @@ jobs:
           AWS_SESSION_TOKEN: ""
           AWS_REGION: auto
           AWS_EC2_METADATA_DISABLED: "true"
-          R2_BUCKET: ${{ inputs.r2_bucket }}
-          R2_ENDPOINT: ${{ inputs.r2_endpoint }}
-        # helm-s3 is incompatible with R2: the plugin unconditionally sets
-        # `x-amz-acl`, which R2 rejects with 501 NotImplemented for any value
-        # (per the R2 S3 API compatibility doc — `x-amz-acl` is in the
-        # unimplemented list for PutObject).
-        run: |
-          set -euo pipefail
-
-          put() {
-            aws s3api put-object \
-              --bucket "$R2_BUCKET" \
-              --key "$1" \
-              --body "$2" \
-              --endpoint-url "$R2_ENDPOINT" >/dev/null
-          }
-
-          TGZ="${CHART}-${CHART_VERSION}.tgz"
-          STAGE=$(mktemp -d)
-          cp "build/chart/$TGZ" "$STAGE/"
-
-          # The index is shared with the charts in spacelift-helm-charts, so
-          # always merge into it. Never fall back to a fresh index: that would
-          # drop every other chart from the repository.
-          aws s3api get-object \
-            --bucket "$R2_BUCKET" \
-            --key helm/index.yaml \
-            --endpoint-url "$R2_ENDPOINT" \
-            "$STAGE/previous-index.yaml" >/dev/null
-          helm repo index --merge "$STAGE/previous-index.yaml" "$STAGE"
-          rm -f "$STAGE/previous-index.yaml"
-
-          put "helm/$TGZ" "$STAGE/$TGZ"
-
-          # Upload the index last so consumers see a consistent state.
-          put "helm/index.yaml" "$STAGE/index.yaml"
+        uses: spacelift-io/public-shared-actions/actions/publish-helm-charts@main
+        with:
+          charts_dir: build/chart
+          bucket: ${{ inputs.r2_bucket }}
+          endpoint_url: ${{ inputs.r2_endpoint }}
 
       - name: Purge Cloudflare cache
         uses: spacelift-io/public-shared-actions/actions/purge-cloudflare-cache@main
@@ -179,8 +141,6 @@ jobs:
     steps:
       - name: Install helm
         uses: azure/setup-helm@v5
-        with:
-          version: ${{ env.HELM_VERSION }}
 
       - name: Pull chart
         env:

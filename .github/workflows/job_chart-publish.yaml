@@ -52,7 +52,7 @@ on:
 
 env:
   # renovate: datasource=github-releases depName=helm/helm
-  HELM_VERSION: "3.22.1"
+  HELM_VERSION: "3.22.2"
   CHART: spacelift-self-hosted
 
 jobs:

@@ -62,6 +62,12 @@ server:
       maxUnavailable: 90%
   port: 1983
   secretRef:
+  # Extra environment variables for the server container, as Kubernetes EnvVar objects.
+  # They come after the variables the chart sets.
+  extraEnv: []
+  # Extra envFrom sources (Secrets or ConfigMaps) for the server container. They are added
+  # after shared.secretRef and server.secretRef, so their keys win on duplicates.
+  envFrom: []
   mqttPort: 1984
   pullPolicy: Always
   securityContext:
@@ -106,6 +112,12 @@ drain:
   # Deployment strategy. Empty or null uses the Kubernetes default (RollingUpdate, 25% surge and unavailable).
   strategy: {}
   secretRef:
+  # Extra environment variables for the drain container, as Kubernetes EnvVar objects.
+  # They come after the variables the chart sets.
+  extraEnv: []
+  # Extra envFrom sources (Secrets or ConfigMaps) for the drain container. They are added
+  # after shared.secretRef and drain.secretRef, so their keys win on duplicates.
+  envFrom: []
   pullPolicy: Always
   securityContext:
     # TODO Make sure we can run the image as non root user
@@ -161,6 +173,12 @@ vcsGateway:
   externalPort: 1984 # gRPC port for remote VCS agents exposed via a load balancer
   internalPort: 1985 # HTTP port for internal usage from server/drain. not exposed, just used internally via for pod-to-pod communication.
   secretRef: ""
+  # Extra environment variables for the vcs-gateway container, as Kubernetes EnvVar objects.
+  # They come after the variables the chart sets.
+  extraEnv: []
+  # Extra envFrom sources (Secrets or ConfigMaps) for the vcs-gateway container. They are added
+  # after shared.secretRef and vcsGateway.secretRef, so their keys win on duplicates.
+  envFrom: []
   pullPolicy: Always
   securityContext:
     allowPrivilegeEscalation: false
@@ -350,6 +368,8 @@ flows:
     #          name: my-db-secret
     #          key: url
     extraEnv: []
+    # Extra envFrom sources (Secrets or ConfigMaps) for the server container.
+    envFrom: []
     podAnnotations: {}
     podSecurityContext: {}
     securityContext: {}
@@ -368,6 +388,8 @@ flows:
         cpu: 1000m
         memory: 2048Mi
     extraEnv: []
+    # Extra envFrom sources (Secrets or ConfigMaps) for the worker container.
+    envFrom: []
     podAnnotations: {}
     podSecurityContext: {}
     securityContext: {}
@@ -392,6 +414,8 @@ flows:
         cpu: 512m
         memory: 1024Mi
     extraEnv: []
+    # Extra envFrom sources (Secrets or ConfigMaps) for the gateway container.
+    envFrom: []
     podAnnotations: {}
     podSecurityContext: {}
     securityContext: {}

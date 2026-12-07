@@ -160,6 +160,12 @@
           ],
           "description": "Reference to a Kubernetes secret for server-specific environment variables"
         },
+        "extraEnv": {
+          "$ref": "#/$defs/extraEnv"
+        },
+        "envFrom": {
+          "$ref": "#/$defs/envFrom"
+        },
         "pullPolicy": {
           "$ref": "#/$defs/imagePullPolicy"
         },
@@ -235,6 +241,12 @@
             "null"
           ],
           "description": "Reference to a Kubernetes secret for drain-specific environment variables"
+        },
+        "extraEnv": {
+          "$ref": "#/$defs/extraEnv"
+        },
+        "envFrom": {
+          "$ref": "#/$defs/envFrom"
         },
         "pullPolicy": {
           "$ref": "#/$defs/imagePullPolicy"
@@ -324,6 +336,12 @@
         "secretRef": {
           "type": "string",
           "description": "Reference to a Kubernetes secret for VCS Gateway-specific environment variables"
+        },
+        "extraEnv": {
+          "$ref": "#/$defs/extraEnv"
+        },
+        "envFrom": {
+          "$ref": "#/$defs/envFrom"
         },
         "pullPolicy": {
           "$ref": "#/$defs/imagePullPolicy"
@@ -707,6 +725,9 @@
                 "type": "object"
               }
             },
+            "envFrom": {
+              "$ref": "#/$defs/envFrom"
+            },
             "podAnnotations": {
               "$ref": "#/$defs/annotations"
             },
@@ -770,6 +791,9 @@
                 "type": "object"
               }
             },
+            "envFrom": {
+              "$ref": "#/$defs/envFrom"
+            },
             "podAnnotations": {
               "$ref": "#/$defs/annotations"
             },
@@ -811,6 +835,9 @@
               "items": {
                 "type": "object"
               }
+            },
+            "envFrom": {
+              "$ref": "#/$defs/envFrom"
             },
             "podAnnotations": {
               "$ref": "#/$defs/annotations"
@@ -1200,6 +1227,73 @@
       "items": {
         "type": "object"
       }
+    },
+    "extraEnv": {
+      "type": "array",
+      "description": "Extra environment variables for the container, as Kubernetes EnvVar objects. They come after the variables the chart sets",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Name of the environment variable"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      }
+    },
+    "envFrom": {
+      "type": "array",
+      "description": "Extra envFrom sources (Secrets or ConfigMaps) for the container. They come after any secretRef entries, and a later source wins on duplicate keys",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "prefix": {
+            "type": "string",
+            "description": "Prefix added to every variable name from this source"
+          },
+          "secretRef": {
+            "$ref": "#/$defs/envFromRef"
+          },
+          "configMapRef": {
+            "$ref": "#/$defs/envFromRef"
+          }
+        },
+        "oneOf": [
+          {
+            "required": [
+              "secretRef"
+            ]
+          },
+          {
+            "required": [
+              "configMapRef"
+            ]
+          }
+        ]
+      }
+    },
+    "envFromRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Name of the Secret or ConfigMap"
+        },
+        "optional": {
+          "type": "boolean",
+          "description": "Start the container even if the Secret or ConfigMap does not exist"
+        }
+      },
+      "required": [
+        "name"
+      ]
     },
     "volumeMounts": {
       "type": "array",

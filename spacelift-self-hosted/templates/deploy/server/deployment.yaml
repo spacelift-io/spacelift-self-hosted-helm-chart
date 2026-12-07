@@ -138,7 +138,10 @@ spec:
             {{- with include "spacelift.launcherImageEnv" . }}
             {{- . | nindent 12 }}
             {{- end }}
-          {{- if or .Values.shared.secretRef .Values.server.secretRef }}
+            {{- with .Values.server.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          {{- if or .Values.shared.secretRef .Values.server.secretRef .Values.server.envFrom }}
           envFrom:
             {{- with .Values.shared.secretRef }}
             - secretRef:
@@ -147,6 +150,9 @@ spec:
             {{- with .Values.server.secretRef }}
             - secretRef:
                 name: {{ . }}
+            {{- end }}
+            {{- with .Values.server.envFrom }}
+            {{- toYaml . | nindent 12 }}
             {{- end }}
           {{- end }}
           ports:

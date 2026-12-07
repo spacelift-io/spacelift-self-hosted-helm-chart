@@ -98,6 +98,244 @@ tests:
               name: null
         template: deploy/drain/deployment.yaml
 
+  - it: appends extraEnv after the env the chart sets
+    set:
+      shared.image: registry.example.com/spacelift/backend:v6.5.0
+      server.extraEnv:
+        - name: SERVER_EXTRA
+          value: "1"
+      drain.extraEnv:
+        - name: DRAIN_EXTRA
+          valueFrom:
+            secretKeyRef:
+              name: drain-secret
+              key: extra
+      vcsGateway.enabled: true
+      vcsGateway.domain: vcs-gateway.example.com
+      vcsGateway.extraEnv:
+        - name: VCS_GATEWAY_EXTRA
+          value: "1"
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].env
+          value:
+            - name: ENABLE_INSTRUMENTATION_ENDPOINTS
+              value: "true"
+            - name: FEATURE_FLAG_SELF_HOSTED_V3_INSTALLATION_FLOW
+              value: "true"
+            - name: SERVER_EXTRA
+              value: "1"
+        template: deploy/server/deployment.yaml
+      - equal:
+          path: spec.template.spec.containers[0].env
+          value:
+            - name: ENABLE_INSTRUMENTATION_ENDPOINTS
+              value: "true"
+            - name: DRAIN_EXTRA
+              valueFrom:
+                secretKeyRef:
+                  name: drain-secret
+                  key: extra
+        template: deploy/drain/deployment.yaml
+      - equal:
+          path: spec.template.spec.containers[0].env
+          value:
+            - name: GATEWAY_GRPC_PORT
+              value: "1984"
+            - name: GATEWAY_HTTP_PORT
+              value: "1985"
+            - name: VCS_GATEWAY_FORCE_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            - name: VCS_GATEWAY_EXTRA
+              value: "1"
+        template: deploy/vcs-gateway/deployment.yaml
+
+  - it: appends extraEnv after the launcher image env
+    template: deploy/server/deployment.yaml
+    set:
+      shared.launcherImage.enabled: true
+      server.extraEnv:
+        - name: SERVER_EXTRA
+          value: "1"
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].env[2].name
+          value: LAUNCHER_IMAGE
+      - equal:
+          path: spec.template.spec.containers[0].env[4]
+          value:
+            name: SERVER_EXTRA
+            value: "1"
+
+  - it: does not add extraEnv to the cloud-sql-proxy init container
+    template: deploy/server/deployment.yaml
+    set:
+      shared.image: registry.example.com/spacelift/backend:v6.5.0
+      cloudSqlProxy.enabled: true
+      cloudSqlProxy.dbConnectionName: project:region:instance
+      server.extraEnv:
+        - name: SERVER_EXTRA
+          value: "1"
+    asserts:
+      - notContains:
+          path: spec.template.spec.initContainers[0].env
+          content:
+            name: SERVER_EXTRA
+            value: "1"
+
+  - it: rejects an extraEnv entry without a name
+    template: deploy/vcs-gateway/deployment.yaml
+    set:
+      vcsGateway.enabled: true
+      vcsGateway.domain: vcs-gateway.example.com
+      vcsGateway.extraEnv:
+        - value: "1"
+    asserts:
+      - failedTemplate:
+          errorPattern: "/vcsGateway/extraEnv/0': missing property 'name'"
+
+  - it: appends envFrom after the secret references
+    set:
+      shared.image: registry.example.com/spacelift/backend:v6.5.0
+      shared.secretRef: shared-backend-secret
+      server.secretRef: server-secret
+      server.envFrom:
+        - configMapRef:
+            name: server-config
+        - prefix: EXTRA_
+          secretRef:
+            name: server-extra
+            optional: true
+      drain.secretRef: drain-secret
+      drain.envFrom:
+        - configMapRef:
+            name: drain-config
+      vcsGateway.enabled: true
+      vcsGateway.domain: vcs-gateway.example.com
+      vcsGateway.secretRef: vcs-gateway-secret
+      vcsGateway.envFrom:
+        - configMapRef:
+            name: vcs-gateway-config
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].envFrom
+          value:
+            - secretRef:
+                name: shared-backend-secret
+            - secretRef:
+                name: server-secret
+            - configMapRef:
+                name: server-config
+            - prefix: EXTRA_
+              secretRef:
+                name: server-extra
+                optional: true
+        template: deploy/server/deployment.yaml
+      - equal:
+          path: spec.template.spec.containers[0].envFrom
+          value:
+            - secretRef:
+                name: shared-backend-secret
+            - secretRef:
+                name: drain-secret
+            - configMapRef:
+                name: drain-config
+        template: deploy/drain/deployment.yaml
+      - equal:
+          path: spec.template.spec.containers[0].envFrom
+          value:
+            - secretRef:
+                name: shared-backend-secret
+            - secretRef:
+                name: vcs-gateway-secret
+            - configMapRef:
+                name: vcs-gateway-config
+        template: deploy/vcs-gateway/deployment.yaml
+
+  - it: renders envFrom when no secret reference is set
+    set:
+      shared.image: registry.example.com/spacelift/backend:v6.5.0
+      server.envFrom:
+        - secretRef:
+            name: server-extra
+      drain.envFrom:
+        - secretRef:
+            name: drain-extra
+      vcsGateway.enabled: true
+      vcsGateway.domain: vcs-gateway.example.com
+      vcsGateway.envFrom:
+        - secretRef:
+            name: vcs-gateway-extra
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].envFrom
+          value:
+            - secretRef:
+                name: server-extra
+        template: deploy/server/deployment.yaml
+      - equal:
+          path: spec.template.spec.containers[0].envFrom
+          value:
+            - secretRef:
+                name: drain-extra
+        template: deploy/drain/deployment.yaml
+      - equal:
+          path: spec.template.spec.containers[0].envFrom
+          value:
+            - secretRef:
+                name: vcs-gateway-extra
+        template: deploy/vcs-gateway/deployment.yaml
+
+  - it: omits envFrom when nothing is set
+    set:
+      shared.image: registry.example.com/spacelift/backend:v6.5.0
+      vcsGateway.enabled: true
+      vcsGateway.domain: vcs-gateway.example.com
+    asserts:
+      - notExists:
+          path: spec.template.spec.containers[0].envFrom
+        template: deploy/server/deployment.yaml
+      - notExists:
+          path: spec.template.spec.containers[0].envFrom
+        template: deploy/drain/deployment.yaml
+      - notExists:
+          path: spec.template.spec.containers[0].envFrom
+        template: deploy/vcs-gateway/deployment.yaml
+
+  - it: rejects an envFrom entry with an unknown field
+    template: deploy/server/deployment.yaml
+    set:
+      server.envFrom:
+        - secret:
+            name: server-extra
+    asserts:
+      - failedTemplate:
+          errorPattern: "/server/envFrom/0"
+
+  - it: rejects an envFrom entry with both secretRef and configMapRef
+    template: deploy/drain/deployment.yaml
+    set:
+      drain.envFrom:
+        - secretRef:
+            name: drain-extra
+          configMapRef:
+            name: drain-config
+    asserts:
+      - failedTemplate:
+          errorPattern: "/drain/envFrom/0"
+
+  - it: rejects an envFrom reference without a name
+    template: deploy/server/deployment.yaml
+    set:
+      server.envFrom:
+        - secretRef:
+            optional: true
+    asserts:
+      - failedTemplate:
+          errorPattern: "/server/envFrom/0/secretRef': missing property 'name'"
+
   - it: sets the shared image pull secrets on every workload
     set:
       vcsGateway.enabled: true

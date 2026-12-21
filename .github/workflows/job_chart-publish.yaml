@@ -65,13 +65,13 @@ jobs:
 
     steps:
       - name: Check out repository code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install helm
-        uses: azure/setup-helm@v5
+        uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
 
       - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v6
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           aws-region: ${{ secrets.aws_region }}
           role-to-assume: ${{ secrets.aws_role_to_assume }}
@@ -102,7 +102,7 @@ jobs:
         run: helm package --version "$CHART_VERSION" --destination build/chart "$CHART/"
 
       - name: Publish chart to S3
-        uses: spacelift-io/public-shared-actions/actions/publish-helm-charts@main
+        uses: spacelift-io/public-shared-actions/actions/publish-helm-charts@326ab1f0ca4f0b47e452c09939b25cee65ff07cc # main
         with:
           charts_dir: build/chart
           bucket: ${{ secrets.aws_s3_bucket }}
@@ -114,14 +114,14 @@ jobs:
           AWS_SESSION_TOKEN: ""
           AWS_REGION: auto
           AWS_EC2_METADATA_DISABLED: "true"
-        uses: spacelift-io/public-shared-actions/actions/publish-helm-charts@main
+        uses: spacelift-io/public-shared-actions/actions/publish-helm-charts@326ab1f0ca4f0b47e452c09939b25cee65ff07cc # main
         with:
           charts_dir: build/chart
           bucket: ${{ inputs.r2_bucket }}
           endpoint_url: ${{ inputs.r2_endpoint }}
 
       - name: Purge Cloudflare cache
-        uses: spacelift-io/public-shared-actions/actions/purge-cloudflare-cache@main
+        uses: spacelift-io/public-shared-actions/actions/purge-cloudflare-cache@326ab1f0ca4f0b47e452c09939b25cee65ff07cc # main
         with:
           zone_id: ${{ inputs.cloudflare_zone_id }}
           api_token: ${{ secrets.cloudflare_purge_token }}
@@ -140,7 +140,7 @@ jobs:
 
     steps:
       - name: Install helm
-        uses: azure/setup-helm@v5
+        uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
 
       - name: Pull chart
         env:

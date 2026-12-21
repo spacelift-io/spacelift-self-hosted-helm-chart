@@ -1,11 +1,18 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended", ":disableDependencyDashboard"],
+  "extends": [
+    "config:recommended",
+    ":disableDependencyDashboard",
+    "helpers:pinGitHubActionDigestsToSemver"
+  ],
+  "timezone": "Europe/Warsaw",
   "semanticCommits": "enabled",
   "packageRules": [
     {
       "matchManagers": ["github-actions"],
-      "groupName": "GitHub Action versions"
+      "groupName": "GitHub Action versions",
+      "minimumReleaseAge": "14 days",
+      "schedule": ["* 9 * * 1-5"]
     },
     {
       "matchDepNames": ["helmunittest/helm-unittest"],
